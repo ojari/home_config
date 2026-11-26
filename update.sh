@@ -26,6 +26,10 @@ ln -s ~/home_config/fish/functions/fish_prompt.fish ~/.config/fish/functions/fis
 
 ln -s ~/home_config/xinitrc ~/.xinitrc
 
+# Claude Code status line (referenced by statusLine in ~/.claude/settings.json)
+mkdir -p ~/.claude
+ln -s ~/home_config/claude/statusline.sh ~/.claude/statusline.sh
+
 # Agent skills, shared by Claude Code and Codex
 mkdir -p ~/.claude/skills ~/.codex/skills
 for d in ~/home_config/skills/*/; do

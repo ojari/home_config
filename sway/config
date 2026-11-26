@@ -13,28 +13,20 @@ set $right l
 set $term kitty
 # Your preferred application launcher
 #set $menu wmenu-run
-set $menu rofi -show drun
+set $menu fuzzel
 
 # Monitors by make/model/serial: connector names (DP-6, DP-7) change between docks/ports
 set $main "Lenovo Group Limited P27Q-40 V90FMD97"
 set $side "Lenovo Group Limited P27Q-40 V90FMD99"
 set $lap eDP-1
 
-# Workspace names (number prefix keeps `workspace number $wsN` sorting/matching working).
-# No quotes: they would end up in the workspace name via `workspace number`.
-set $ws1 1:term
-set $ws2 2:edit
-set $ws3 3:web
-set $ws4 4:notes
-set $ws5 5:misc
-
-# Each workspace lives on its preferred output, falling back to the next one listed.
-# Sway moves them back automatically when the preferred monitor reconnects.
-workspace $ws1 output $main $lap
-workspace $ws2 output $main $lap
-workspace $ws3 output $main $lap
-workspace $ws4 output $side $main $lap
-workspace $ws5 output $side $main $lap
+# Single-workspace setup: rbar's switcher (mode = "pool") keeps one tiled
+# window per workspace and parks the rest in the scratchpad; Alt+Tab /
+# Alt+Shift+Tab swaps them. No tabbed layout: sway always draws a tab bar
+# for tabbed/stacked containers (even with one child), and with
+# `default_border pixel` a plain split container shows no title at all.
+workspace_layout default
+hide_edge_borders smart
 
 include /etc/sway/config-vars.d/*
 
@@ -55,7 +47,12 @@ exec_always {
 #
 output X11-1 resolution 1920x1200
 #output X11-1 resolution 2560x1440
-output $side transform 90
+# Monitor layout (laptop only / laptop + portrait / portrait + landscape) is
+# picked by sway/monitors.sh from the connected monitors; the watcher re-runs it
+# on hotplug. `monitors.sh list` shows names/ids. $mod+Shift+m re-applies.
+exec_always /home/jari/home_config/sway/monitors.sh
+exec /home/jari/home_config/sway/monitors.sh watch
+bindsym $mod+Shift+m exec /home/jari/home_config/sway/monitors.sh
 
 # Example configuration:
 #
@@ -78,6 +75,12 @@ output $side transform 90
 
 ### Input configuration
 input * xkb_file /home/jari/home_config/xkb.dump
+
+# libinput leaves tap-to-click off by default (GNOME turns it on itself)
+input type:touchpad {
+    tap enabled
+    dwt enabled
+}
 
 #
 # Example configuration:
@@ -128,11 +131,6 @@ input * xkb_file /home/jari/home_config/xkb.dump
     bindsym $mod+$down focus down
     bindsym $mod+$up focus up
     bindsym $mod+$right focus right
-    # Or use $mod+[up|down|left|right]
-    bindsym $mod+Left focus left
-    bindsym $mod+Down focus down
-    bindsym $mod+Up focus up
-    bindsym $mod+Right focus right
 
     # Move the focused window with the same, but add Shift
     bindsym $mod+Shift+$left move left
@@ -154,17 +152,9 @@ input * xkb_file /home/jari/home_config/xkb.dump
 # Workspaces:
 #
     # Switch to workspace
-    bindsym $mod+1 workspace number $ws1
-    bindsym $mod+2 workspace number $ws2
-    bindsym $mod+3 workspace number $ws3
-    bindsym $mod+4 workspace number $ws4
-    bindsym $mod+5 workspace number $ws5
+    bindsym $mod+1 workspace number 1
     # Move focused container to workspace
-    bindsym $mod+Shift+1 move container to workspace number $ws1
-    bindsym $mod+Shift+2 move container to workspace number $ws2
-    bindsym $mod+Shift+3 move container to workspace number $ws3
-    bindsym $mod+Shift+4 move container to workspace number $ws4
-    bindsym $mod+Shift+5 move container to workspace number $ws5
+    bindsym $mod+Shift+1 move container to workspace number 1
     # Note: workspaces can have any name you want, not just numbers.
     # We just use 1-10 as the default.
 #
@@ -196,15 +186,19 @@ input * xkb_file /home/jari/home_config/xkb.dump
     # Move focus to the parent container
     bindsym $mod+a focus parent
 
-    # Alt+Tab window switcher: hold Alt, tap Tab / Shift+Tab, release Alt to switch
-    bindsym Mod1+Tab exec rofi -show window \
-        -kb-accept-entry '!Alt-Tab,!Alt+Alt_L,Return' \
-        -kb-row-down 'Alt+Tab,Alt+Down,Down' \
-        -kb-row-up 'Alt+ISO_Left_Tab,Alt+Up,Up' \
-        -kb-cancel 'Escape,Alt+Escape' \
-        -selected-row 1
+    # Alt+Tab: cycle through the windows (tabs) of the current container
+    #bindsym Mod1+Tab focus next
+    #bindsym Mod1+Shift+Tab focus prev
+    bindsym Mod1+Tab       nop rbar switch next
+    bindsym Mod1+Shift+Tab nop rbar switch prev
+	bindsym Mod4+Left  nop rbar snap left
+	bindsym Mod4+Right nop rbar snap right
+	bindsym Mod4+Up    nop rbar snap off
+	bindsym Mod4+minus nop rbar split shrink
+	bindsym Mod4+plus  nop rbar split grow
+	bindsym Mod4+equal nop rbar split cycle
 
-	bindsym $mod+e exec rofi -show drun
+    bindsym $mod+e exec $menu
 #
 # Scratchpad:
 #
@@ -212,11 +206,11 @@ input * xkb_file /home/jari/home_config/xkb.dump
     # You can send windows there and get them back later.
 
     # Move the currently focused window to the scratchpad
-    bindsym $mod+Shift+minus move scratchpad
+    #bindsym $mod+Shift+minus move scratchpad
 
     # Show the next scratchpad window or hide the focused scratchpad window.
     # If there are multiple scratchpad windows, this command cycles through them.
-    bindsym $mod+minus scratchpad show
+    #bindsym $mod+minus scratchpad show
 #
 # Resizing containers:
 #
@@ -285,24 +279,16 @@ default_border pixel 2
 default_floating_border normal
 titlebar_padding 1
 
-assign [app_id="kitty"] $ws1
-assign [app_id="code"] $ws2
-assign [app_id="com.microsoft.VSCode"] $ws2
-assign [app_id="emacs"] $ws2
-workspace $ws2, layout tabbed
-assign [app_id="org.mozilla.firefox"] $ws3
-assign [app_id="obsidian"] $ws4
 
-# assign [app_id="org.gnome.Evolution"] $ws5
-assign [app_id="slack"] $ws5
-assign [app_id="org.keepassxc.KeePassXC"] $ws5
-assign [app_id="chrome-pkooggnaalmfkidjmlhoelhdllpphaga-Default"] $ws5
-assign [app_id="org.gnome.Nautilus"] $ws5
-workspace $ws5, layout tabbed
+# Secret service (Fedora 45: oo7 replaces gnome-keyring). GNOME starts it via
+# gnome-session-services.target; under sway nothing does, and it is not D-Bus
+# activatable. Start it early: GDM's pam_oo7 hands the login password to
+# oo7-daemon-login, which waits only 120 s for the daemon to pick it up.
+exec systemctl --user start oo7-daemon.service
 
+#exec waybar
+exec /home/jari/source/rbar/target/debug/rbar
 
-
-exec waybar
 exec /home/jari/home_config/sway/startup.sh
 
 include /etc/sway/config.d/*
