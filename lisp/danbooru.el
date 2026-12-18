@@ -449,10 +449,7 @@ With a prefix argument ask for the URL."
   "Run the last prompt (or this image's prompt) again with a random seed."
   (interactive)
   (when (and (local-variable-p 'danbooru-source) (null danbooru-source))
-    (user-error "danbooru: this image has no prompt file source%s"
-                (if (fboundp 'danbooru-builder-open-image)
-                    "; M-x danbooru-builder-open-image loads its builder setup"
-                  "")))
+    (user-error "danbooru: this image has no prompt file source"))
   (let ((text (or danbooru-source danbooru-last-source)))
     (unless text (user-error "danbooru: no previous prompt"))
     (danbooru-generate text -1)))

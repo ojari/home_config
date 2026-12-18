@@ -1,4 +1,4 @@
 [Desktop Entry]
 Name=Emacs
-Exec=emacs
+Exec=env GTK_THEME=Greybird-dark emacs --init-directory=/home/jari/home_config/lisp %F
 Type=Application

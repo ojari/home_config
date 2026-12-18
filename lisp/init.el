@@ -151,12 +151,18 @@
   :hook
   (org-mode . visual-line-mode)
   :custom
-  (org-startup-with-inline-images t)
+  (org-startup-with-link-previews t)
   (org-startup-with-latex-preview nil)
+  (org-hide-emphasis-markers t)
+  (org-pretty-entities t)
   (org-cycle-hide-drawer-startup t)
   (org-export-coding-system 'utf-8)
   ;; Fedora `plantuml' package location (dnf install plantuml).
   (org-plantuml-jar-path "/usr/share/java/plantuml.jar")
+  ;; Charcoal canvas with light-grey labels, arrows, and box outlines.
+  (org-plantuml-args
+   (list "-headless" "-config"
+         (expand-file-name "~/org-roam/programming/plantuml-dark.puml")))
   (org-mobile-directory "/tmp/org-mobile")
   (org-time-stamp-custom-formats '("<%m/%d/%y %a>" . "<%d/%m %a %H:%M>"))
   (org-link-frame-setup '((file . find-file)))
@@ -203,16 +209,67 @@
            :html-preamble nil
            :html-postamble nil))))
 
+(use-package org-modern
+  :ensure t
+  :after org
+  :hook
+  (org-mode . org-modern-mode)
+  (org-agenda-finalize . org-modern-agenda))
+
+(use-package org-appear
+  :ensure t
+  :after org
+  :hook (org-mode . org-appear-mode)
+  :custom
+  (org-appear-autolinks t))
+
 (use-package org-roam
   :ensure t
   :defer t
   :custom
   (org-roam-completion-everywhere t)
-  (org-roam-directory "~/org-roam")
+  ;(org-roam-directory "~/org-roam")
   (org-roam-buffer-window-parameters '((no-delete-other-windows . t)))
   :config
   ;; Keep org-roam.db in sync with file saves/renames/deletes.
   (org-roam-db-autosync-mode 1))
+
+
+(use-package obsidian
+  :config
+  (global-obsidian-mode t)
+  (obsidian-backlinks-mode t)
+  :custom
+  ;; location of obsidian vault
+  (obsidian-directory "~/sync/pv/pv-obsidian")
+  ;; Default location for new notes from `obsidian-capture'
+  (obsidian-inbox-directory "Inbox")
+  ;; Useful if you're going to be using wiki links
+  (markdown-enable-wiki-links t)
+
+  ;; These bindings are only suggestions; it's okay to use other bindings
+  :bind (:map obsidian-mode-map
+              ;; Create note
+              ("C-c C-n" . obsidian-capture)
+              ;; If you prefer you can use `obsidian-insert-wikilink'
+              ("C-c C-l" . obsidian-insert-link)
+              ;; Open file pointed to by link at point
+              ("C-c C-o" . obsidian-follow-link-at-point)
+              ;; Open a different note from vault
+              ("C-c C-p" . obsidian-jump)
+              ;; Follow a backlink for the current file
+              ("C-c C-b" . obsidian-backlink-jump)))
+
+(with-eval-after-load 'gptel
+  (setq gptel-backend
+        (gptel-make-openai "Local"
+          :host "10.2.2.34:8080"
+          :protocol "http"
+          :endpoint "/v1/chat/completions"
+          :header nil
+          :stream t
+          :models '(Qwen3.5-4B-heretic))
+        gptel-model 'Qwen3.5-4B-heretic))
 
 ;;; ── Programming ─────────────────────────────────────────────────────────────
 
@@ -387,12 +444,6 @@ Line breaks inside the text go as Shift+Return; one Return goes at the end."
   (autoload cmd "~/home_config/lisp/danbooru" nil t))
 (add-to-list 'auto-mode-alist '("\\.danbooru\\'" . danbooru-prompt-mode))
 
-;; danbooru-builder.el (tag catalog prompt builder) also loads on first use.
-(dolist (cmd '(danbooru-builder danbooru-builder-open danbooru-builder-open-image
-               danbooru-builder-file-mode))
-  (autoload cmd "~/home_config/lisp/danbooru-builder" nil t))
-(add-to-list 'auto-mode-alist '("\\.dbb\\'" . danbooru-builder-file-mode))
-
 ;; Simple keyboard-driven gallery, loaded on first use.
 (autoload 'image-gallery "~/home_config/lisp/image-gallery" nil t)
 
@@ -409,7 +460,6 @@ Line breaks inside the text go as Shift+Return; one Return goes at the end."
 	 "8aebf25556399b58091e533e455dd50a6a9cba958cc4ebb0aab175863c25b9a4"
 	 "afbb40954f67924d3153f27b6d3399df221b2050f2a72eb2cfa8d29ca783c5a8"
 	 default))
- '(danbooru-builder-directory "~/work/danbooru/")
  '(dashboard-bookmarks-item-format "%s - %s")
  '(dashboard-bookmarks-show-base nil)
  '(grep-find-ignored-directories '(".src" ".svn" ".git"))

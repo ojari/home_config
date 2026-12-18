@@ -8,14 +8,11 @@
 (add-hook 'emacs-startup-hook
           (lambda () (setq gc-cons-threshold (* 16 1024 1024))))
 
-;; Fedora's site-start.d/cmake-init.el lacks a lexical-binding cookie, and
-;; site-start loads between early-init.el and init.el.  Hide that `files'
-;; warning during startup only, so later ones (e.g. our own files) still show.
-(add-to-list 'warning-suppress-log-types '(files))
-(add-hook 'after-init-hook
-          (lambda ()
-            (setq warning-suppress-log-types
-                  (delete '(files) warning-suppress-log-types))))
+;; Fedora's site-start files can lack lexical-binding declarations.
+;; Keep suppression active when queued warnings are displayed after init.
+(require 'warnings)
+(add-to-list 'warning-suppress-log-types
+             '(files missing-lexbind-cookie))
 
 ;; Disable bars before the first frame is drawn (no flicker).
 (push '(menu-bar-lines . 0) default-frame-alist)
